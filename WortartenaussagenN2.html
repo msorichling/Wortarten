@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wortarten-Rätsel-Quiz (Texteingabe)</title>
+    <style>
+        /* Cool Blue Style (CSS) */
+        :root {
+            --primary-blue: #1c7ed6; /* Ein starkes, professionelles Blau */
+            --light-blue: #e9f0ff;
+            --text-color: #333;
+            --background-color: #f0f8ff; /* Sehr helles Himmelblau */
+            --correct-green: #28a745;
+            --wrong-red: #dc3545;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .quiz-container {
+            background-color: #ffffff;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 650px;
+            border-top: 5px solid var(--primary-blue);
+        }
+
+        h1 {
+            color: var(--primary-blue);
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2em;
+            border-bottom: 2px solid var(--light-blue);
+            padding-bottom: 10px;
+        }
+
+        #frage-text {
+            font-size: 1.2em;
+            line-height: 1.5;
+            margin-bottom: 30px;
+            padding: 15px;
+            background-color: var(--light-blue);
+            border-radius: 8px;
+            font-weight: 500;
+        }
+
+        #eingabe-feld {
+            width: calc(100% - 22px);
+            padding: 12px 10px;
+            margin-bottom: 15px;
+            border: 2px solid #ccc;
+            border-radius: 8px;
+            font-size: 1.1em;
+            transition: border-color 0.2s;
+        }
+
+        #eingabe-feld:focus {
+            border-color: var(--primary-blue);
+            outline: none;
+        }
+
+        #button-pruefen, #weiter-button {
+            background-color: var(--primary-blue);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.1em;
+            width: 100%;
+            transition: background-color 0.3s;
+            margin-top: 5px;
+        }
+
+        #button-pruefen:hover, #weiter-button:hover {
+            background-color: #1a6cb5;
+        }
+        
+        #weiter-button {
+            display: none; /* Nur sichtbar, wenn Antwort gegeben wurde */
+            background-color: var(--correct-green);
+        }
+
+        #feedback-bereich {
+            margin-top: 25px;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: bold;
+            min-height: 30px; 
+        }
+        
+        .richtig {
+            background-color: #e6ffed;
+            color: var(--correct-green);
+            border: 1px solid var(--correct-green);
+        }
+
+        .falsch {
+            background-color: #ffe6e6;
+            color: var(--wrong-red);
+            border: 1px solid var(--wrong-red);
+        }
+
+        #status-leiste {
+            text-align: center;
+            font-size: 0.9em;
+            color: #666;
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px dashed #ccc;
+        }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <h1>Die Wortarten stellen sich vor</h1>
+    
+    <div id="frage-text"></div>
+    
+    <input type="text" id="eingabe-feld" placeholder="Geben Sie die Wortart ein (z.B. Nomen)">
+    
+    <button id="button-pruefen">Antwort prüfen</button>
+    <button id="weiter-button">Nächste Frage</button>
+    
+    <div id="feedback-bereich"></div>
+    
+    <div id="status-leiste">
+        Frage <span id="aktuelle-frage-nr">0</span> / <span id="gesamt-fragen-nr">0</span> | Korrekt: <span id="punktzahl">0</span>
+    </div>
+</div>
+
+<script>
+    // JavaScript für die Logik
+    
+    // Die 21 spezifischen Rätselfragen (ohne "Mich kann man...")
+    const quizDaten = [
+        // Nomen (3 Fragen)
+        { frage: "Ich komme im Singular und Plural vor.", antwort: "Nomen" },
+        { frage: "Ich besitze ein Genus, das Maskulinum, Femininum oder Neutrum sein kann.", antwort: "Nomen" },
+        { frage: "Ich kann in vier verschiedenen Kasus (Fällen) dekliniert werden.", antwort: "Nomen" },
+        
+        // Artikel (2 Fragen)
+        { frage: "Ich stehe meistens direkt vor einem Nomen.", antwort: "Artikel" },
+        { frage: "Ich zeige an, ob mein Nomen bestimmt ('der') oder unbestimmt ('ein') ist.", antwort: "Artikel" },
+
+        // Adjektiv (2 Fragen)
+        { frage: "Ich bin veränderbar und kann gesteigert werden (z.B. klug, klüger).", antwort: "Adjektiv" },
+        { frage: "Ich beschreibe, wie jemand oder etwas ist.", antwort: "Adjektiv" },
+
+        // Verb (4 Fragen)
+        { frage: "Ich stehe in meiner Grundform (Infinitiv) im Wörterbuch.", antwort: "Verb" },
+        { frage: "Ich bilde mit 'haben' oder 'sein' die Zeitform Perfekt.", antwort: "Verb" },
+        { frage: "Meine Personalform muss mit dem Subjekt des Satzes übereinstimmen.", antwort: "Verb" },
+        { frage: "Ich kann Zukünftiges mit dem Hilfsverb 'werden' ausdrücken (Futur I).", antwort: "Verb" },
+
+        // Adverb (3 Fragen)
+        { frage: "Ich bin absolut unveränderbar und kann nicht gesteigert werden.", antwort: "Adverb" },
+        { frage: "Ich gebe Auskunft über den Ort (z.B. hier, überall).", antwort: "Adverb" },
+        { frage: "Ich kann Auskunft über die Zeit (z.B. gestern, immer) geben.", antwort: "Adverb" },
+        
+        // Präposition (2 Fragen)
+        { frage: "Ich bestimme, welchen Kasus (Fall) das Nomen nach mir haben muss.", antwort: "Präposition" },
+        { frage: "Ich setze Dinge oder Sachverhalte zueinander in Beziehung (z.B. 'auf' dem Tisch).", antwort: "Präposition" },
+        
+        // Konjunktion (2 Fragen)
+        { frage: "Ich verbinde zwei Sätze zu einer Satzreihe (nebenordnend).", antwort: "Konjunktion" },
+        { frage: "Ich leite einen Nebensatz ein und bilde ein Satzgefüge (unterordnend).", antwort: "Konjunktion" },
+
+        // Pronomen (3 Fragen)
+        { frage: "Ich stehe als Stellvertreter für ein Nomen (z.B. 'ich', 'er').", antwort: "Pronomen" },
+        { frage: "Ich zeige an, wem etwas gehört (z.B. 'mein', 'dein').", antwort: "Pronomen" },
+        { frage: "Ich kann einen Relativsatz einleiten (z.B. 'welcher', 'die').", antwort: "Pronomen" }
+    ];
+
+    const SYNONYME = {
+        "nomen": ["substantiv"],
+        "verb": ["tätigkeitswort"],
+    };
+
+
+    let gemischteFragen = [...quizDaten];
+    let aktuelleFrageIndex = 0;
+    let punktzahl = 0;
+
+    // Element-Referenzen
+    const frageTextElement = document.getElementById('frage-text');
+    const eingabeFeld = document.getElementById('eingabe-feld');
+    const buttonPruefen = document.getElementById('button-pruefen');
+    const weiterButton = document.getElementById('weiter-button');
+    const feedbackBereich = document.getElementById('feedback-bereich');
+    const punktzahlElement = document.getElementById('punktzahl');
+    const aktuelleFrageNrElement = document.getElementById('aktuelle-frage-nr');
+    const gesamtFragenNrElement = document.getElementById('gesamt-fragen-nr');
+
+
+    /** Mischt ein Array */
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+    }
+
+    /** Zeigt die aktuelle Frage an */
+    function zeigeFrage() {
+        if (aktuelleFrageIndex >= gemischteFragen.length) {
+            zeigeErgebnis();
+            return;
+        }
+
+        const frageDaten = gemischteFragen[aktuelleFrageIndex];
+        
+        // Anzeige der Frage ohne den Anfangssatz
+        frageTextElement.textContent = frageDaten.frage + " Was bin ich?";
+        
+        eingabeFeld.value = '';
+        eingabeFeld.disabled = false;
+        buttonPruefen.style.display = 'block';
+        weiterButton.style.display = 'none';
+        feedbackBereich.textContent = '';
+        feedbackBereich.className = '';
+        
+        eingabeFeld.focus();
+
+        // Statusleiste aktualisieren
+        aktuelleFrageNrElement.textContent = aktuelleFrageIndex + 1;
+        punktzahlElement.textContent = punktzahl;
+    }
+
+    /** Überprüft die Nutzereingabe auf Korrektheit und Rechtschreibung */
+    function pruefeAntwort() {
+        const frageDaten = gemischteFragen[aktuelleFrageIndex];
+        const nutzerAntwort = eingabeFeld.value.trim().toLowerCase();
+        const korrekteAntwortNorm = frageDaten.antwort.toLowerCase();
+
+        // Überprüfung, ob überhaupt etwas eingegeben wurde
+        if (nutzerAntwort === '') {
+            feedbackBereich.textContent = 'Bitte eine Wortart eingeben.';
+            feedbackBereich.className = 'falsch';
+            return;
+        }
+
+        // Hauptprüfung
+        let istKorrekt = nutzerAntwort === korrekteAntwortNorm;
+
+        // Prüfung auf Synonyme (z.B. Substantiv)
+        if (!istKorrekt && SYNONYME[korrekteAntwortNorm] && SYNONYME[korrekteAntwortNorm].includes(nutzerAntwort)) {
+            istKorrekt = true;
+        }
+
+        if (istKorrekt) {
+            punktzahl++;
+            feedbackBereich.textContent = 'Richtig! Das war die korrekte Wortart.';
+            feedbackBereich.className = 'richtig';
+        } else {
+            feedbackBereich.textContent = `Leider falsch. Die korrekte Antwort wäre: ${frageDaten.antwort}`;
+            feedbackBereich.className = 'falsch';
+        }
+
+        // Deaktivieren der Eingabe und Anzeigen des Weiter-Buttons
+        eingabeFeld.disabled = true;
+        buttonPruefen.style.display = 'none';
+        weiterButton.style.display = 'block';
+        punktzahlElement.textContent = punktzahl;
+    }
+
+    /** Geht zur nächsten Frage über */
+    function naechsteFrage() {
+        aktuelleFrageIndex++;
+        zeigeFrage();
+    }
+
+    /** Zeigt das Endergebnis an */
+    function zeigeErgebnis() {
+        frageTextElement.textContent = `Das Quiz ist beendet!`;
+        eingabeFeld.style.display = 'none';
+        buttonPruefen.style.display = 'none';
+        feedbackBereich.innerHTML = `Dein Ergebnis: Du hast <b>${punktzahl} von ${gemischteFragen.length}</b> Fragen korrekt beantwortet.`;
+        feedbackBereich.className = 'richtig';
+        
+        weiterButton.textContent = 'Neu starten';
+        weiterButton.style.display = 'block';
+        weiterButton.onclick = starteQuiz;
+    }
+
+    /** Initialisiert das Quiz */
+    function starteQuiz() {
+        shuffleArray(gemischteFragen);
+        aktuelleFrageIndex = 0;
+        punktzahl = 0;
+        
+        eingabeFeld.style.display = 'block';
+        buttonPruefen.style.display = 'block';
+        weiterButton.textContent = 'Nächste Frage';
+        
+        gesamtFragenNrElement.textContent = gemischteFragen.length;
+        weiterButton.onclick = naechsteFrage;
+        zeigeFrage();
+    }
+
+    // Event Listener für Buttons und Eingabe
+    buttonPruefen.addEventListener('click', pruefeAntwort);
+    weiterButton.addEventListener('click', naechsteFrage);
+    eingabeFeld.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && !eingabeFeld.disabled) {
+            pruefeAntwort();
+        } else if (event.key === 'Enter' && weiterButton.style.display === 'block') {
+            naechsteFrage();
+        }
+    });
+
+    // Start des Quiz, wenn die Seite geladen ist
+    document.addEventListener('DOMContentLoaded', starteQuiz);
+</script>
+
+</body>
+</html>

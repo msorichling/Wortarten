@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wortarten-Rätsel-Quiz</title>
+    <style>
+        /* Cool Blue Style (CSS) */
+        :root {
+            --primary-blue: #1c7ed6; /* Ein starkes, professionelles Blau */
+            --light-blue: #e9f0ff;
+            --text-color: #333;
+            --background-color: #f0f8ff; /* Sehr helles Himmelblau */
+            --correct-green: #28a745;
+            --wrong-red: #dc3545;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .quiz-container {
+            background-color: #ffffff;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 650px;
+            border-top: 5px solid var(--primary-blue);
+        }
+
+        h1 {
+            color: var(--primary-blue);
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2em;
+            border-bottom: 2px solid var(--light-blue);
+            padding-bottom: 10px;
+        }
+
+        #frage-text {
+            font-size: 1.2em;
+            line-height: 1.5;
+            margin-bottom: 30px;
+            padding: 15px;
+            background-color: var(--light-blue);
+            border-radius: 8px;
+            font-weight: 500;
+        }
+
+        .antwort-option {
+            display: block;
+            width: 100%;
+            padding: 12px 20px;
+            margin: 10px 0;
+            border: 2px solid var(--primary-blue);
+            border-radius: 8px;
+            background-color: white;
+            color: var(--primary-blue);
+            font-size: 1.1em;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .antwort-option:hover:not(.disabled) {
+            background-color: var(--light-blue);
+            transform: translateY(-2px);
+        }
+
+        .antwort-option.disabled {
+            cursor: default;
+        }
+
+        /* Feedback-Styles */
+        .antwort-option.correct {
+            background-color: var(--correct-green);
+            border-color: var(--correct-green);
+            color: white;
+            font-weight: bold;
+        }
+
+        .antwort-option.wrong {
+            background-color: var(--wrong-red);
+            border-color: var(--wrong-red);
+            color: white;
+            font-weight: bold;
+        }
+        
+        #feedback-bereich {
+            margin-top: 25px;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: bold;
+            min-height: 30px; 
+        }
+
+        #weiter-button {
+            background-color: var(--primary-blue);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.1em;
+            width: 100%;
+            margin-top: 15px;
+            transition: background-color 0.3s;
+            display: none; /* Erst nach Antwort sichtbar */
+        }
+
+        #weiter-button:hover {
+            background-color: #1a6cb5;
+        }
+
+        #status-leiste {
+            text-align: center;
+            font-size: 0.9em;
+            color: #666;
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px dashed #ccc;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <h1>Die Wortarten stellen sich vor</h1>
+    
+    <p id="frage-text">Lade Frage...</p>
+    
+    <div id="antworten-container">
+        <!-- Hier werden die Buttons eingefügt -->
+    </div>
+
+    <div id="feedback-bereich"></div>
+    
+    <button id="weiter-button">Zur nächsten Frage</button>
+
+    <div id="status-leiste">
+        <span id="aktuelle-frage-nr">0</span> / <span id="gesamt-fragen-nr">0</span> | Korrekt: <span id="punktzahl">0</span>
+    </div>
+</div>
+
+<script>
+    // JavaScript für die Logik
+    
+    // Die 8 Hauptwortarten
+    const ALLE_WORTARTEN = ["Nomen", "Artikel", "Adjektiv", "Verb", "Adverb", "Präposition", "Konjunktion", "Pronomen"];
+
+    // Die 21 spezifischen Rätselfragen
+    const quizDaten = [
+        // Nomen (3 Fragen)
+        { frage: "Ich komme im Deutschen im Singular und Plural vor.", antwort: "Nomen" },
+        { frage: "Ich besitze ein Genus, das Maskulinum, Femininum oder Neutrum sein kann.", antwort: "Nomen" },
+        { frage: "Ich kann in vier verschiedenen Kasus (Fällen) dekliniert werden.", antwort: "Nomen" },
+        
+        // Artikel (2 Fragen)
+        { frage: "Ich stehe meistens direkt vor einem Nomen.", antwort: "Artikel" },
+        { frage: "Ich zeige an, ob mein Nomen bestimmt ('der') oder unbestimmt ('ein') ist.", antwort: "Artikel" },
+
+        // Adjektiv (2 Fragen)
+        { frage: "Mich kann man steigern (z.B. klug, klüger, am klügsten).", antwort: "Adjektiv" },
+        { frage: "Ich beschreibe, wie jemand oder etwas ist.", antwort: "Adjektiv" },
+
+        // Verb (4 Fragen)
+        { frage: "Ich stehe in meiner Grundform (Infinitiv) im Wörterbuch.", antwort: "Verb" },
+        { frage: "Ich bilde mit 'haben' oder 'sein' die Zeitform Perfekt.", antwort: "Verb" },
+        { frage: "Meine Personalform muss mit dem Subjekt des Satzes übereinstimmen.", antwort: "Verb" },
+        { frage: "Ich kann Zukünftiges mit dem Hilfsverb 'werden' ausdrücken (Futur I).", antwort: "Verb" },
+
+        // Adverb (3 Fragen)
+        { frage: "Ich bin absolut unveränderbar und kann nicht gesteigert werden.", antwort: "Adverb" },
+        { frage: "Ich gebe Auskunft über den Ort (z.B. hier, überall).", antwort: "Adverb" },
+        { frage: "Ich kann Auskunft über die Zeit (z.B. gestern, immer) geben.", antwort: "Adverb" },
+        
+        // Präposition (2 Fragen)
+        { frage: "Ich bestimme, welchen Kasus (Fall) das Nomen nach mir haben muss.", antwort: "Präposition" },
+        { frage: "Ich setze Dinge oder Sachverhalte zueinander in Beziehung (z.B. 'auf' dem Tisch).", antwort: "Präposition" },
+        
+        // Konjunktion (2 Fragen)
+        { frage: "Ich verbinde zwei Sätze zu einer Satzreihe (nebenordnend).", antwort: "Konjunktion" },
+        { frage: "Ich leite einen Nebensatz ein und bilde ein Satzgefüge (unterordnend).", antwort: "Konjunktion" },
+
+        // Pronomen (3 Fragen)
+        { frage: "Ich stehe als Stellvertreter für ein Nomen (z.B. 'ich', 'er').", antwort: "Pronomen" },
+        { frage: "Ich zeige an, wem etwas gehört (z.B. 'mein', 'dein').", antwort: "Pronomen" },
+        { frage: "Ich kann einen Relativsatz einleiten (z.B. 'welcher', 'die').", antwort: "Pronomen" }
+    ];
+
+    let gemischteFragen = [...quizDaten];
+    let aktuelleFrageIndex = 0;
+    let punktzahl = 0;
+    let quizAktiv = true;
+
+    // Element-Referenzen
+    const frageTextElement = document.getElementById('frage-text');
+    const antwortenContainer = document.getElementById('antworten-container');
+    const feedbackBereich = document.getElementById('feedback-bereich');
+    const weiterButton = document.getElementById('weiter-button');
+    const punktzahlElement = document.getElementById('punktzahl');
+    const aktuelleFrageNrElement = document.getElementById('aktuelle-frage-nr');
+    const gesamtFragenNrElement = document.getElementById('gesamt-fragen-nr');
+
+
+    /** Mischt ein Array */
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+    }
+
+    /** Generiert die Antwortmöglichkeiten (inkl. 3 zufälligen Ablenkern) */
+    function generiereAntworten(korrekteAntwort) {
+        let optionen = [korrekteAntwort];
+        let moeglicheAblenker = ALLE_WORTARTEN.filter(wa => wa !== korrekteAntwort);
+        shuffleArray(moeglicheAblenker);
+        
+        // Wähle 3 zufällige Ablenker
+        for(let i = 0; i < 3 && i < moeglicheAblenker.length; i++) {
+            optionen.push(moeglicheAblenker[i]);
+        }
+        
+        // Mische die endgültigen Antwortoptionen
+        shuffleArray(optionen);
+        return optionen;
+    }
+
+    /** Zeigt die aktuelle Frage an und erstellt die Buttons */
+    function zeigeFrage() {
+        quizAktiv = true;
+        if (aktuelleFrageIndex >= gemischteFragen.length) {
+            zeigeErgebnis();
+            return;
+        }
+
+        const frageDaten = gemischteFragen[aktuelleFrageIndex];
+        const antwortOptionen = generiereAntworten(frageDaten.antwort);
+
+        frageTextElement.textContent = `${frageDaten.frage} Was bin ich?`;
+        antwortenContainer.innerHTML = '';
+        feedbackBereich.textContent = '';
+        weiterButton.style.display = 'none';
+        
+        // Erstellung der Antwort-Buttons
+        antwortOptionen.forEach(option => {
+            const button = document.createElement('button');
+            button.className = 'antwort-option';
+            button.textContent = option;
+            button.onclick = () => pruefeAntwort(button, option, frageDaten.antwort);
+            antwortenContainer.appendChild(button);
+        });
+
+        // Statusleiste aktualisieren
+        aktuelleFrageNrElement.textContent = aktuelleFrageIndex + 1;
+        punktzahlElement.textContent = punktzahl;
+    }
+
+    /** Überprüft die ausgewählte Antwort */
+    function pruefeAntwort(geklickterButton, ausgewaehlteAntwort, korrekteAntwort) {
+        if (!quizAktiv) return; // Verhindert Mehrfachklicks
+
+        quizAktiv = false;
+        const alleButtons = antwortenContainer.querySelectorAll('.antwort-option');
+        
+        alleButtons.forEach(button => {
+            button.classList.add('disabled'); // Deaktiviert alle Buttons
+            if (button.textContent === korrekteAntwort) {
+                button.classList.add('correct');
+            } else if (button === geklickterButton) {
+                button.classList.add('wrong');
+            }
+        });
+
+        if (ausgewaehlteAntwort === korrekteAntwort) {
+            punktzahl++;
+            feedbackBereich.textContent = 'Richtig! Sehr gut erkannt.';
+            punktzahlElement.textContent = punktzahl;
+        } else {
+            feedbackBereich.textContent = `Falsch. Die richtige Antwort war: ${korrekteAntwort}`;
+        }
+        
+        weiterButton.style.display = 'block';
+    }
+
+    /** Geht zur nächsten Frage über */
+    function naechsteFrage() {
+        aktuelleFrageIndex++;
+        zeigeFrage();
+    }
+
+    /** Zeigt das Endergebnis an */
+    function zeigeErgebnis() {
+        frageTextElement.textContent = `Das Quiz ist beendet!`;
+        antwortenContainer.innerHTML = '';
+        feedbackBereich.innerHTML = `Du hast ${punktzahl} von ${gemischteFragen.length} Fragen korrekt beantwortet.`;
+        
+        weiterButton.textContent = 'Neu starten';
+        weiterButton.style.display = 'block';
+        weiterButton.onclick = starteQuiz;
+    }
+
+    /** Initialisiert das Quiz */
+    function starteQuiz() {
+        shuffleArray(gemischteFragen);
+        aktuelleFrageIndex = 0;
+        punktzahl = 0;
+        gesamtFragenNrElement.textContent = gemischteFragen.length;
+        weiterButton.onclick = naechsteFrage;
+        zeigeFrage();
+    }
+
+    // Event Listener für den Start
+    document.addEventListener('DOMContentLoaded', starteQuiz);
+</script>
+
+</body>
+</html>

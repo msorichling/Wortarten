@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wortartenaussagen - Auswahl</title>
+    <style>
+        /* CSS für den stylischen, glänzenden blauen Look */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f4c75 0%, #001f3f 100%); /* Dunkelblau zu sehr dunklem Blau */
+            color: #e6f7ff;
+            margin: 0;
+            padding: 50px 20px; /* Mehr Polsterung für zentralen Look */
+            text-align: center;
+        }
+
+        h1 {
+            color: #90caf9;
+            text-shadow: 0 0 15px rgba(144, 202, 249, 0.5);
+            margin-bottom: 40px;
+            font-size: 2.5em;
+        }
+
+        .button-container {
+            display: flex;
+            justify-content: center; /* Zentriert die Buttons */
+            gap: 40px; /* Abstand zwischen den Buttons */
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .level-button {
+            display: block;
+            flex-grow: 1; /* Lässt die Buttons den verfügbaren Platz ausfüllen */
+            padding: 20px 30px;
+            text-decoration: none;
+            color: #ffffff;
+            /* Glänzendes Blau */
+            background: linear-gradient(145deg, #1e88e5, #1565c0); 
+            border: none;
+            border-radius: 12px;
+            /* Schatten hinterlegt */
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.4), inset 0 3px 6px rgba(255, 255, 255, 0.2); 
+            transition: all 0.3s ease;
+            font-size: 1.5em;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .level-button:hover {
+            background: linear-gradient(145deg, #42a5f5, #1e88e5);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.6), inset 0 1px 3px rgba(255, 255, 255, 0.4);
+            transform: translateY(-4px); /* Hebt den Button beim Hover leicht an */
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Wortartenaussagen</h1>
+
+    <div class="button-container">
+
+        <a href="WortartenaussagenN1.html" class="level-button">Niveau 1</a>
+
+        <a href="WortartenaussagenN2.html" class="level-button">Niveau 2</a>
+
+    </div>
+
+</body>
+</html>
